@@ -1,0 +1,32 @@
+[package]
+name = "io-fs-std"
+description = "Blocking std host of the io-fs requests"
+version = "0.1.0"
+authors = ["Clément DOUIN (soywod) <pimalaya.org@posteo.net>"]
+rust-version = "1.88"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+categories = ["filesystem"]
+keywords = ["pimalaya", "io-free", "filesystem", "host", "std"]
+homepage = "https://pimalaya.org"
+documentation = "https://docs.rs/io-fs-std/latest/io_fs_std"
+repository = "https://github.com/pimalaya/io-fs-std"
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[dev-dependencies]
+tempfile = "3"
+
+[dependencies]
+io-free = { version = "0.1", default-features = false }
+io-fs = { version = "0.1", default-features = false }
+log = { version = "0.4", default-features = false }
+
+[target.'cfg(not(unix))'.dependencies]
+same-file = "1"
+
+[patch.crates-io]
+io-free = { git = "https://github.com/pimalaya/io-free", branch = "master" }
+io-fs = { git = "https://github.com/pimalaya/io-fs", branch = "master" }
