@@ -647,6 +647,10 @@ fn a_held_path_replaced_behind_the_host_reaches_no_other_file() {
 
 /// A held file under a directory the host renames is found under the new
 /// path only: the path it was held at, gone with its parent, is stale.
+///
+/// Not on Windows: a directory holding an open file cannot be renamed there,
+/// whatever the file's share mode, so the rename fails `PermissionDenied`.
+#[cfg(not(windows))]
 #[test]
 fn a_held_file_follows_its_parent_renamed() {
     let dir = tempdir().unwrap();
@@ -828,7 +832,10 @@ fn a_coroutine_is_answered_whole_by_the_host() {
 
 /// A file whose name is not UTF-8 is read and inspected at its exact path,
 /// handed as an `FsPath`, while its lossy text names nothing.
-#[cfg(unix)]
+///
+/// Not on Apple systems: APFS refuses a file name that is not UTF-8
+/// (`EILSEQ`), so no such file can be made there.
+#[cfg(all(unix, not(target_vendor = "apple")))]
 #[test]
 fn a_path_not_utf8_reaches_its_file_exactly() {
     use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
