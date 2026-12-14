@@ -10,7 +10,9 @@
 //! exports [`Module`] and [`Slot`], so a line reads
 //!
 //! ```rust,ignore
-//! io_free::app! {
+//! use io_free::app;
+//!
+//! app! {
 //!     fs: io_fs_std;
 //! }
 //! ```
@@ -864,18 +866,26 @@ fn wtf8_decode(bytes: &[u8]) -> Option<Vec<u16>> {
     Some(wide)
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
+    use std::{error::Error, io};
+    #[cfg(unix)]
     use std::{fs, os::unix::fs::symlink};
 
+    use io_fs::FsError;
+    #[cfg(unix)]
     use io_fs::path::FsKind;
+    #[cfg(unix)]
     use tempfile::tempdir;
 
+    #[cfg(unix)]
     use crate::entry_kind;
+    use crate::{fs_error, wtf8_decode, wtf8_encode};
 
     /// A link to nothing is a missing link, while a link renamed between
     /// the listing and the reading of its kind is a missing entry, not a
     /// link: io-maildir lists again on the latter, and skips the former.
+    #[cfg(unix)]
     #[test]
     fn a_link_renamed_after_the_listing_is_no_link() {
         let dir = tempdir().unwrap();
@@ -898,11 +908,31 @@ mod tests {
         assert_eq!(entry_kind(&entries[0]), (FsKind::Missing, true));
         assert_eq!(entry_kind(&entries[1]), (FsKind::Missing, false));
     }
-}
 
-#[cfg(test)]
-mod wtf8 {
-    use crate::{wtf8_decode, wtf8_encode};
+    /// The kinds a coroutine tells apart are named; any other is a failure
+    /// keeping the I/O error whole as its source.
+    #[test]
+    fn a_failure_keeps_the_io_error_whole() {
+        let missing = io::Error::from(io::ErrorKind::NotFound);
+        assert!(matches!(fs_error(missing), FsError::NotFound));
+
+        let not_a_dir = io::Error::from(io::ErrorKind::NotADirectory);
+        assert!(matches!(fs_error(not_a_dir), FsError::NotFound));
+
+        let exists = io::Error::from(io::ErrorKind::AlreadyExists);
+        assert!(matches!(fs_error(exists), FsError::AlreadyExists));
+
+        let denied = io::Error::from(io::ErrorKind::PermissionDenied);
+        assert!(matches!(fs_error(denied), FsError::PermissionDenied));
+
+        let err = io::Error::new(io::ErrorKind::IsADirectory, "a directory");
+        let err = fs_error(err);
+        assert!(matches!(err, FsError::Failed(_)));
+
+        let source = err.source().unwrap().downcast_ref::<io::Error>().unwrap();
+        assert_eq!(source.kind(), io::ErrorKind::IsADirectory);
+        assert_eq!(source.to_string(), "a directory");
+    }
 
     /// A lone surrogate survives the trip through WTF-8, a pair stays a
     /// pair, and bytes that are not WTF-8 decode to nothing.

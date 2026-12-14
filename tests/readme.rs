@@ -5,8 +5,8 @@
 
 #[test]
 fn readme_shows_the_hello_example() {
-    let readme = include_str!("../README.md");
-    let example = include_str!("../examples/hello.rs");
+    let readme = include_str!("../README.md").replace("\r\n", "\n");
+    let example = include_str!("../examples/hello.rs").replace("\r\n", "\n");
     let code = &example[example.find("\nuse ").expect("an import") + 1..];
     let block = format!("```rust\n{code}```\n");
 

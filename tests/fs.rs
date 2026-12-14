@@ -5,7 +5,7 @@
 //! group, their failures, the files the host holds open, and a whole
 //! coroutine.
 
-use std::{error::Error, fs, fs::File, io, path::Path};
+use std::{fs, fs::File, io, path::Path};
 
 use io_free::{app, io::Io, run::Run};
 use io_fs::{
@@ -373,18 +373,6 @@ fn a_path_refused_is_permission_denied() {
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
 
     assert!(matches!(read, Err(FsError::PermissionDenied)));
-}
-
-#[test]
-fn a_failure_keeps_the_io_error_whole() {
-    let dir = tempdir().unwrap();
-    let mut host = Host::new();
-
-    let err = host.file_read(&root(dir.path())).unwrap_err();
-    assert!(matches!(err, FsError::Failed(_)));
-
-    let source = err.source().unwrap().downcast_ref::<io::Error>().unwrap();
-    assert_eq!(source.kind(), io::ErrorKind::IsADirectory);
 }
 
 /// A held file renamed behind the host's back is reached by its new path,
